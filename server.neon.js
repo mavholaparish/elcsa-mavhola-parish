@@ -355,13 +355,14 @@ function parseCsvRows(input){
  return rows;
 }
 function memberCsvHeaderIndex(headers,label){return headers.findIndex(h=>String(h||"").trim().toLowerCase()===label.toLowerCase());}
+const normalizeCongregation=value=>String(value||"").trim().replace(/\s+/g," ").replace(/\s+congregation$/i,"").replace(/[.\-_]+/g," ").replace(/\s+/g," ").trim().split(" ").filter(Boolean).map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join("");
 app.get("/api/admin/parish-members",requireAdmin,asyncRoute(async(req,res)=>{
- const [members,congregations,campaigns]=await Promise.all([
+ const [members,campaigns]=await Promise.all([
   db.query("SELECT * FROM parish_members ORDER BY full_name"),
-  db.query("SELECT DISTINCT congregation FROM parish_members WHERE congregation<>'' ORDER BY congregation"),
   db.query("SELECT * FROM parish_email_campaigns ORDER BY created_at DESC LIMIT 30")
  ]);
- res.json({members:members.rows,congregations:congregations.rows.map(r=>r.congregation),campaigns:campaigns.rows});
+ const congregations=[...new Set(members.rows.map(m=>normalizeCongregation(m.congregation)).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ res.json({members:members.rows,congregations,campaigns:campaigns.rows});
 }));
 app.post("/api/admin/parish-members/import",requireAdmin,csvUpload.single("file"),asyncRoute(async(req,res)=>{
  if(!req.file)return res.status(400).json({error:"Choose the cleaned members CSV file to import."});
@@ -386,7 +387,8 @@ app.post("/api/admin/parish-members/email",requireAdmin,asyncRoute(async(req,res
  const subject=String(req.body.subject||"").trim(),message=String(req.body.message||"").trim(),filter=String(req.body.congregation||"ALL").trim();
  if(!subject||!message)return res.status(400).json({error:"Email subject and message are required."});
  if(subject.length>180||message.length>10000)return res.status(400).json({error:"Subject or message is too long."});
- const selected=await db.query(filter==="ALL"?"SELECT id,full_name,email FROM parish_members WHERE email IS NOT NULL AND email<>'' ORDER BY full_name":"SELECT id,full_name,email FROM parish_members WHERE email IS NOT NULL AND email<>'' AND congregation=$1 ORDER BY full_name",[...(filter==="ALL"?[]:[filter])]);
+ const allMembers=await db.query("SELECT id,full_name,email,congregation FROM parish_members WHERE email IS NOT NULL AND email<>'' ORDER BY full_name");
+  const selected={rows:filter==="ALL"?allMembers.rows:allMembers.rows.filter(m=>normalizeCongregation(m.congregation)===normalizeCongregation(filter))};
  const recipients=selected.rows;const unique=new Map();for(const m of recipients)if(m.email)unique.set(String(m.email).trim().toLowerCase(),m);
  const list=[...unique.values()];if(!list.length)return res.status(400).json({error:"No members with email addresses match this selection."});
  if(list.length>3000)return res.status(400).json({error:"This email campaign exceeds the safe batch limit of 3,000 recipients."});
