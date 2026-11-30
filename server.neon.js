@@ -425,7 +425,7 @@ app.post("/api/admin/applications/:id/decision",requireAdmin,asyncRoute(async(re
   await client.query("UPDATE applications SET status=$1,admin_note=$2 WHERE id=$3",[status,note,req.params.id]);
   if(status==="Approved"){
    const email=String(applicant.email||"").trim().toLowerCase();
-   const phone=String(applicant.phone||"").replace(/\\D/g,"");
+   const phone=String(applicant.phone||"").replace(/\D/g,"");
    let existing=null;
    if(email){
     const found=await client.query("SELECT id FROM parish_members WHERE LOWER(email)=LOWER($1) LIMIT 1",[email]);
@@ -433,7 +433,7 @@ app.post("/api/admin/applications/:id/decision",requireAdmin,asyncRoute(async(re
    }
    if(!existing&&phone){
     const found=await client.query("SELECT id,contact_number FROM parish_members WHERE LOWER(full_name)=LOWER($1)",[applicant.full_name]);
-    existing=found.rows.find(m=>String(m.contact_number||"").replace(/\\D/g,"")===phone)||null;
+    existing=found.rows.find(m=>String(m.contact_number||"").replace(/\D/g,"")===phone)||null;
    }
    if(existing){
     await client.query("UPDATE parish_members SET full_name=COALESCE(NULLIF(full_name,''),$1),email=COALESCE(NULLIF(email,''),$2),contact_number=COALESCE(NULLIF(contact_number,''),$3),congregation=COALESCE(NULLIF(congregation,''),$4),updated_at=NOW() WHERE id=$5",[applicant.full_name,email||null,applicant.phone||"",applicant.congregation||"",existing.id]);
