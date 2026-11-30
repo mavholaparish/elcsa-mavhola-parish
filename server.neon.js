@@ -421,7 +421,27 @@ app.post("/api/admin/applications/:id/decision",requireAdmin,asyncRoute(async(re
  if(!["Approved","Rejected"].includes(status))return res.status(400).json({error:"Choose Approved or Rejected."});
  const applicant=(await db.query("SELECT * FROM applications WHERE id=$1",[req.params.id])).rows[0];
  if(!applicant)return res.status(404).json({error:"Application not found."});
- await db.query("UPDATE applications SET status=$1,admin_note=$2 WHERE id=$3",[status,note,req.params.id]);
+ await db.transaction(async(client)=>{
+  await client.query("UPDATE applications SET status=$1,admin_note=$2 WHERE id=$3",[status,note,req.params.id]);
+  if(status==="Approved"){
+   const email=String(applicant.email||"").trim().toLowerCase();
+   const phone=String(applicant.phone||"").replace(/\\D/g,"");
+   let existing=null;
+   if(email){
+    const found=await client.query("SELECT id FROM parish_members WHERE LOWER(email)=LOWER($1) LIMIT 1",[email]);
+    existing=found.rows[0]||null;
+   }
+   if(!existing&&phone){
+    const found=await client.query("SELECT id,contact_number FROM parish_members WHERE LOWER(full_name)=LOWER($1)",[applicant.full_name]);
+    existing=found.rows.find(m=>String(m.contact_number||"").replace(/\\D/g,"")===phone)||null;
+   }
+   if(existing){
+    await client.query("UPDATE parish_members SET full_name=COALESCE(NULLIF(full_name,''),$1),email=COALESCE(NULLIF(email,''),$2),contact_number=COALESCE(NULLIF(contact_number,''),$3),congregation=COALESCE(NULLIF(congregation,''),$4),updated_at=NOW() WHERE id=$5",[applicant.full_name,email||null,applicant.phone||"",applicant.congregation||"",existing.id]);
+   }else{
+    await client.query("INSERT INTO parish_members(full_name,email,contact_number,congregation) VALUES($1,$2,$3,$4)",[applicant.full_name,email||null,applicant.phone||"",applicant.congregation||""]);
+   }
+  }
+ });
  let emailSent=false;try{emailSent=await sendMail(applicant.email,`ELCSA Mavhola Parish – membership ${status.toLowerCase()}`,
  `Dear ${applicant.full_name},\n\nYour ELCSA Mavhola Parish Youth League membership application has been ${status.toLowerCase()}.\n${note?"\nMessage from the parish: "+note+"\n":""}\nRegards,\nELCSA Mavhola Parish`);}catch(e){console.error("Decision email failed:",e.message);}
  res.json({ok:true,emailSent});
