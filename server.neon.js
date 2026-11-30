@@ -355,7 +355,7 @@ function parseCsvRows(input){
  return rows;
 }
 function memberCsvHeaderIndex(headers,label){return headers.findIndex(h=>String(h||"").trim().toLowerCase()===label.toLowerCase());}
-const normalizeCongregation=value=>{let s=String(value||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ").replace(/\b(congregation|lutheran church|church)\b/g," ").replace(/\s+/g," ").trim();if(/^georgen/.test(s))return "Georgenholtz";return s.split(" ").filter(Boolean).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join("");};
+const normalizeCongregation=value=>{let s=String(value||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ").replace(/\b(congregation|lutheran church|church)\b/g," ").replace(/\s+/g," ").trim();if(/^tshifu/.test(s))return "Tshifudi";if(/^geor/.test(s))return "Georgenholtz";if(/^tshia/.test(s))return "Tshiawelo";if(/^tshidi/.test(s))return "Tshidimbini";if(/^maha/.test(s))return "Mahagala";return s.split(" ").filter(Boolean).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join("");};
 app.get("/api/admin/parish-members",requireAdmin,asyncRoute(async(req,res)=>{
  const [members,campaigns]=await Promise.all([
   db.query("SELECT * FROM parish_members ORDER BY full_name"),
