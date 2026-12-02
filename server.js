@@ -71,6 +71,16 @@ CREATE TABLE IF NOT EXISTS documents (
 CREATE TABLE IF NOT EXISTS site_settings (
  key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS parish_members (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ full_name TEXT NOT NULL,
+ email TEXT,
+ contact_number TEXT NOT NULL DEFAULT '',
+ congregation TEXT NOT NULL DEFAULT '',
+ created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+ updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS parish_members_email_unique_idx ON parish_members(lower(email)) WHERE email IS NOT NULL AND email <> '';
 `);
 // Upgrade databases created by the earlier starter version without losing existing applications.
 const orderColumns = db.prepare("PRAGMA table_info(orders)").all().map(c => c.name);
@@ -305,12 +315,34 @@ app.get("/api/admin/applications/:id/proof",requireAdmin,(req,res)=>{
  res.setHeader("Cache-Control","no-store");
  res.sendFile(file);
 });
+app.get("/api/admin/parish-members",requireAdmin,(req,res)=>{
+ const members=db.prepare("SELECT id,full_name,email,contact_number,congregation,created_at FROM parish_members ORDER BY full_name COLLATE NOCASE").all();
+ res.json({members,congregations:[...new Set(members.map(m=>m.congregation).filter(Boolean))]});
+});
 app.post("/api/admin/applications/:id/decision",requireAdmin,async(req,res)=>{
  const status=req.body.status, note=String(req.body.note||"");
  if(!["Approved","Rejected"].includes(status)) return res.status(400).json({error:"Choose Approved or Rejected."});
  const applicant=db.prepare("SELECT * FROM applications WHERE id=?").get(req.params.id);
  if(!applicant) return res.status(404).json({error:"Application not found."});
- db.prepare("UPDATE applications SET status=?,admin_note=? WHERE id=?").run(status,note,req.params.id);
+ const syncMember=db.transaction(()=>{
+  db.prepare("UPDATE applications SET status=?,admin_note=? WHERE id=?").run(status,note,req.params.id);
+  if(status!=="Approved") return;
+  const email=String(applicant.email||"").trim().toLowerCase();
+  const phone=String(applicant.phone||"").replace(/\\D/g,"");
+  let existing=email?db.prepare("SELECT id FROM parish_members WHERE lower(email)=lower(?) LIMIT 1").get(email):null;
+  if(!existing&&phone){
+   const matches=db.prepare("SELECT id,contact_number FROM parish_members WHERE lower(full_name)=lower(?)").all(applicant.full_name);
+   existing=matches.find(m=>String(m.contact_number||"").replace(/\\D/g,"")===phone)||null;
+  }
+  if(existing){
+   db.prepare("UPDATE parish_members SET full_name=CASE WHEN full_name='' THEN ? ELSE full_name END,email=CASE WHEN email IS NULL OR email='' THEN ? ELSE email END,contact_number=CASE WHEN contact_number='' THEN ? ELSE contact_number END,congregation=CASE WHEN congregation='' THEN ? ELSE congregation END,updated_at=CURRENT_TIMESTAMP WHERE id=?")
+    .run(applicant.full_name,email||null,applicant.phone||"",applicant.congregation||"",existing.id);
+  }else{
+   db.prepare("INSERT INTO parish_members(full_name,email,contact_number,congregation) VALUES(?,?,?,?)")
+    .run(applicant.full_name,email||null,applicant.phone||"",applicant.congregation||"");
+  }
+ });
+ try{syncMember();}catch(error){console.error("Approved member sync failed:",error);return res.status(500).json({error:"The application could not be saved to Parish Members. Please try again or contact support."});}
  let emailSent=false;
  try { emailSent=await sendMail(applicant.email,`ELCSA Mavhola Parish – membership ${status.toLowerCase()}`,
  `Dear ${applicant.full_name},\n\nYour ELCSA Mavhola Parish Youth League membership application has been ${status.toLowerCase()}.\n${note?`\nMessage from the parish: ${note}\n`:""}\nRegards,\nELCSA Mavhola Parish`); } catch(e){console.error("Decision email failed:",e.message);}
