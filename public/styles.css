@@ -73,3 +73,24 @@
   background:#fff;
  }
 }
+
+
+/* Final mobile fix: keep the complete Admin dashboard title visible below the close control. */
+@media(max-width:560px){
+ #adminModal .admin-card{padding-top:58px}
+ #adminDashboard .admin-head{
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  gap:8px;width:100%;min-width:0;overflow:visible;
+  padding:8px 0 14px!important;margin:0 0 12px!important;
+ }
+ #adminDashboard .admin-head>div{display:block;width:100%;min-width:0;max-width:100%;overflow:visible}
+ #adminDashboard .admin-head .eyebrow{display:block;line-height:1.5;white-space:normal}
+ #adminDashboard .admin-head h2{
+  display:block;width:100%;max-width:100%;margin:4px 0!important;
+  font-size:24px!important;line-height:1.25!important;
+  white-space:normal!important;overflow:visible!important;
+  overflow-wrap:anywhere;word-break:normal;
+ }
+ #adminDashboard .admin-head #logoutBtn{align-self:flex-end;flex:0 0 auto}
+ #adminModal .close{top:10px;right:10px}
+}
