@@ -328,11 +328,11 @@ app.post("/api/admin/applications/:id/decision",requireAdmin,async(req,res)=>{
   db.prepare("UPDATE applications SET status=?,admin_note=? WHERE id=?").run(status,note,req.params.id);
   if(status!=="Approved") return;
   const email=String(applicant.email||"").trim().toLowerCase();
-  const phone=String(applicant.phone||"").replace(/\\D/g,"");
+  const phone=String(applicant.phone||"").replace(/\D/g,"");
   let existing=email?db.prepare("SELECT id FROM parish_members WHERE lower(email)=lower(?) LIMIT 1").get(email):null;
   if(!existing&&phone){
    const matches=db.prepare("SELECT id,contact_number FROM parish_members WHERE lower(full_name)=lower(?)").all(applicant.full_name);
-   existing=matches.find(m=>String(m.contact_number||"").replace(/\\D/g,"")===phone)||null;
+   existing=matches.find(m=>String(m.contact_number||"").replace(/\D/g,"")===phone)||null;
   }
   if(existing){
    db.prepare("UPDATE parish_members SET full_name=CASE WHEN full_name='' THEN ? ELSE full_name END,email=CASE WHEN email IS NULL OR email='' THEN ? ELSE email END,contact_number=CASE WHEN contact_number='' THEN ? ELSE contact_number END,congregation=CASE WHEN congregation='' THEN ? ELSE congregation END,updated_at=CURRENT_TIMESTAMP WHERE id=?")
