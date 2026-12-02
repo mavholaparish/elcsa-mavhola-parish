@@ -3,7 +3,26 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const money=c=>`R ${(Number(c||0)/100).toFixed(2)}`;
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3500)};
 async function api(url,opts={}){const headers={...(opts.body instanceof FormData?{}:{"Content-Type":"application/json"}),...(opts.headers||{})};const r=await fetch(url,{...opts,headers});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Something went wrong");return d}
-function open(id){$("#"+id).classList.add("open");if(id==="adminModal")document.body.classList.add("admin-modal-open")}function close(id){$("#"+id).classList.remove("open");if(id==="adminModal")document.body.classList.remove("admin-modal-open")}
+function open(id){
+ const el=$("#"+id);el.classList.add("open");
+ if(id==="adminModal"){
+  document.body.classList.add("admin-modal-open");
+  const siteHeader=document.querySelector("body > .topbar");
+  if(siteHeader){siteHeader.dataset.previousDisplay=siteHeader.style.display;siteHeader.style.setProperty("display","none","important");}
+  el.style.setProperty("position","fixed","important");el.style.setProperty("inset","0","important");el.style.setProperty("z-index","2147483000","important");el.style.setProperty("background","#07172dcc","important");
+  el.style.setProperty("overflow-y","auto","important");el.style.setProperty("padding","0","important");
+  document.body.style.overflow="hidden";
+ }
+}
+function close(id){
+ const el=$("#"+id);el.classList.remove("open");
+ if(id==="adminModal"){
+  document.body.classList.remove("admin-modal-open");document.body.style.overflow="";
+  const siteHeader=document.querySelector("body > .topbar");
+  if(siteHeader){siteHeader.style.removeProperty("display");delete siteHeader.dataset.previousDisplay;}
+  ["position","inset","z-index","background","overflow-y","padding"].forEach(p=>el.style.removeProperty(p));
+ }
+}
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>close(b.dataset.close));
 $("#adminOpen").onclick=async()=>{
  open("adminModal");
