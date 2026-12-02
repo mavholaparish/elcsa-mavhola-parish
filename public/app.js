@@ -3,7 +3,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const money=c=>`R ${(Number(c||0)/100).toFixed(2)}`;
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3500)};
 async function api(url,opts={}){const headers={...(opts.body instanceof FormData?{}:{"Content-Type":"application/json"}),...(opts.headers||{})};const r=await fetch(url,{...opts,headers});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Something went wrong");return d}
-function open(id){$("#"+id).classList.add("open")}function close(id){$("#"+id).classList.remove("open")}
+function open(id){$("#"+id).classList.add("open");if(id==="adminModal")document.body.classList.add("admin-modal-open")}function close(id){$("#"+id).classList.remove("open");if(id==="adminModal")document.body.classList.remove("admin-modal-open")}
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>close(b.dataset.close));
 $("#adminOpen").onclick=async()=>{
  open("adminModal");
