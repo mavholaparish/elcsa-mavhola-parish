@@ -94,3 +94,13 @@
  #adminDashboard .admin-head #logoutBtn{align-self:flex-end;flex:0 0 auto}
  #adminModal .close{top:10px;right:10px}
 }
+
+
+/* Prevent the public parish header from covering the admin modal on mobile Safari. */
+.admin-modal-open .topbar{display:none!important}
+#adminModal.open{z-index:1000}
+@media(max-width:560px){
+ #adminModal.open{position:fixed;inset:0;min-height:100dvh;height:100dvh;overflow:auto}
+ #adminModal.open .admin-card{margin:0;min-height:100dvh;height:100dvh;max-height:100dvh}
+ #adminDashboard .admin-head h2{margin-top:8px!important}
+}
