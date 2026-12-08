@@ -7,8 +7,8 @@ function open(id){
  const el=$("#"+id);el.classList.add("open");
  if(id==="adminModal"){
   document.body.classList.add("admin-modal-open");
-  const siteHeader=document.querySelector("body > .topbar");
-  if(siteHeader){siteHeader.dataset.previousDisplay=siteHeader.style.display;siteHeader.style.setProperty("display","none","important");}
+  const siteHeader=document.querySelector(".topbar");
+  if(siteHeader){siteHeader.dataset.adminWasHidden=siteHeader.hidden?"1":"0";siteHeader.hidden=true;siteHeader.style.setProperty("display","none","important");siteHeader.style.setProperty("visibility","hidden","important");}
   el.style.setProperty("position","fixed","important");el.style.setProperty("inset","0","important");el.style.setProperty("z-index","2147483000","important");el.style.setProperty("background","#07172dcc","important");
   el.style.setProperty("overflow-y","auto","important");el.style.setProperty("padding","0","important");
   document.body.style.overflow="hidden";
@@ -19,7 +19,7 @@ function close(id){
  if(id==="adminModal"){
   document.body.classList.remove("admin-modal-open");document.body.style.overflow="";
   const siteHeader=document.querySelector("body > .topbar");
-  if(siteHeader){siteHeader.style.removeProperty("display");delete siteHeader.dataset.previousDisplay;}
+  if(siteHeader){siteHeader.hidden=siteHeader.dataset.adminWasHidden==="1";siteHeader.style.removeProperty("display");siteHeader.style.removeProperty("visibility");delete siteHeader.dataset.adminWasHidden;}
   ["position","inset","z-index","background","overflow-y","padding"].forEach(p=>el.style.removeProperty(p));
  }
 }
