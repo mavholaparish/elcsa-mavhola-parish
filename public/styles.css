@@ -179,3 +179,8 @@ body:has(#adminModal.open) > header.topbar{
 body:has(#adminModal.open) #adminModal{
  z-index:2147483647!important;
 }
+
+/* Admin overlay must cover the sticky parish header on every device. */
+#adminModal.open{display:flex!important;position:fixed!important;inset:0!important;z-index:2147483647!important;isolation:isolate!important}
+#adminModal.open~.topbar,body:has(#adminModal.open)>.topbar{display:none!important}
+#adminModal.open .admin-card{position:relative!important;z-index:1!important}
