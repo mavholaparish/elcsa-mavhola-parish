@@ -104,3 +104,34 @@
  #adminModal.open .admin-card{margin:0;min-height:100dvh;height:100dvh;max-height:100dvh}
  #adminDashboard .admin-head h2{margin-top:8px!important}
 }
+
+
+/* Professional laptop navigation layout */
+@media(min-width:851px) and (max-width:1280px){
+ body>header.topbar{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;padding:14px 4%;min-height:0;
+ }
+ body>header.topbar .brand{justify-content:center;gap:13px}
+ body>header.topbar .brand img{width:48px;height:48px}
+ body>header.topbar .brand b{font-size:14px;letter-spacing:.1em}
+ body>header.topbar nav{
+  width:100%;display:flex;justify-content:center;align-items:center;
+  flex-wrap:wrap;gap:5px 8px;overflow:visible;white-space:normal;
+  font-size:12px;padding:0;
+ }
+ body>header.topbar nav a{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:9px 12px;border-radius:6px;color:var(--navy);
+  transition:background .18s ease,color .18s ease;
+ }
+ body>header.topbar nav a:hover,
+ body>header.topbar nav a:focus-visible{background:#edf2f8;color:var(--blue)}
+ body>header.topbar .nav-admin{margin-left:5px;padding:9px 17px;font-size:12px;font-weight:700}
+}
+@media(min-width:1281px){
+ body>header.topbar{padding-left:4%;padding-right:4%;gap:20px}
+ body>header.topbar nav{gap:clamp(9px,1.15vw,18px);font-size:12px}
+ body>header.topbar nav a{padding:9px 2px}
+ body>header.topbar nav a:hover{color:var(--red)}
+}
