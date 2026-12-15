@@ -640,3 +640,53 @@ body:has(#adminModal.open) #parishChatPanel{display:none!important;pointer-event
 .finance-admin-summary article{border:1px solid #dce6f2;border-radius:12px;padding:14px;background:#f8fafc;display:grid;gap:6px;min-width:0;}
 .finance-admin-summary small{color:#66778f;font-size:11px;font-weight:700;}.finance-admin-summary strong{font-size:clamp(15px,3.5vw,22px);color:#143a75;overflow-wrap:anywhere;}
 @media(max-width:600px){#adminModal .admin-card{max-height:calc(100dvh - 12px)!important;}#adminDashboard .admin-head{padding:10px 0!important;}#adminDashboard .admin-head h2{font-size:21px!important;}#adminDashboard .admin-head .eyebrow{font-size:9px!important;}#adminDashboard #logoutBtn{padding:7px 10px!important;font-size:11px!important;}.finance-admin-summary{gap:6px}.finance-admin-summary article{padding:10px 8px;}.finance-admin-summary small{font-size:10px;}}
+
+/* Preview fix: the mobile parish header has z-index:100, so the admin
+   overlay must sit above it. Keep the entire admin dialog above all site UI. */
+#adminModal.open{
+  position:fixed!important;
+  inset:0!important;
+  z-index:10000!important;
+  display:flex!important;
+  isolation:isolate!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+}
+#adminModal.open .admin-card{
+  position:relative!important;
+  z-index:1!important;
+}
+@media(max-width:760px){
+  #adminModal.open{
+    padding:0!important;
+    overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch;
+  }
+  #adminModal.open .admin-card{
+    width:100%!important;
+    max-width:none!important;
+    min-height:100dvh!important;
+    max-height:none!important;
+    height:auto!important;
+    margin:0!important;
+    border-radius:0!important;
+    overflow:visible!important;
+    padding:58px 14px calc(24px + env(safe-area-inset-bottom))!important;
+  }
+  #adminDashboard .admin-head{
+    position:static!important;
+    top:auto!important;
+    z-index:auto!important;
+  }
+  #adminDashboard .tabs{
+    position:static!important;
+    top:auto!important;
+    z-index:auto!important;
+  }
+  #adminModal.open .close{
+    position:fixed!important;
+    top:10px!important;
+    right:12px!important;
+    z-index:10002!important;
+  }
+}
