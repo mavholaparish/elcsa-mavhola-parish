@@ -4,23 +4,38 @@ const money=c=>`R ${(Number(c||0)/100).toFixed(2)}`;
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3500)};
 async function api(url,opts={}){const headers={...(opts.body instanceof FormData?{}:{"Content-Type":"application/json"}),...(opts.headers||{})};const r=await fetch(url,{...opts,headers});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Something went wrong");return d}
 function open(id){
- const el=$("#"+id);el.classList.add("open");
+ const el=$("#"+id);
  if(id==="adminModal"){
+  // Move the admin dialog directly under <body> to escape any stacking context
+  // created by the page layout; this prevents the sticky parish header covering it.
+  if(el.parentElement!==document.body){
+   el.dataset.originalParentId=el.parentElement?.id||"";
+   el.dataset.originalNextSibling=el.nextElementSibling?.id||"";
+   document.body.appendChild(el);
+  }
   document.body.classList.add("admin-modal-open");
-  const siteHeader=document.querySelector(".topbar");
+  const siteHeader=document.querySelector("body > header.topbar");
   if(siteHeader){siteHeader.dataset.adminWasHidden=siteHeader.hidden?"1":"0";siteHeader.hidden=true;siteHeader.style.setProperty("display","none","important");siteHeader.style.setProperty("visibility","hidden","important");}
-  el.style.setProperty("position","fixed","important");el.style.setProperty("inset","0","important");el.style.setProperty("z-index","2147483000","important");el.style.setProperty("background","#07172dcc","important");
+  el.style.setProperty("position","fixed","important");el.style.setProperty("inset","0","important");el.style.setProperty("z-index","2147483647","important");el.style.setProperty("background","#07172dcc","important");
   el.style.setProperty("overflow-y","auto","important");el.style.setProperty("padding","0","important");
   document.body.style.overflow="hidden";
  }
+ el.classList.add("open");
 }
 function close(id){
  const el=$("#"+id);el.classList.remove("open");
  if(id==="adminModal"){
   document.body.classList.remove("admin-modal-open");document.body.style.overflow="";
-  const siteHeader=document.querySelector("body > .topbar");
+  const siteHeader=document.querySelector("body > header.topbar");
   if(siteHeader){siteHeader.hidden=siteHeader.dataset.adminWasHidden==="1";siteHeader.style.removeProperty("display");siteHeader.style.removeProperty("visibility");delete siteHeader.dataset.adminWasHidden;}
   ["position","inset","z-index","background","overflow-y","padding"].forEach(p=>el.style.removeProperty(p));
+  // Return the dialog to its original location after closing it.
+  const parentId=el.dataset.originalParentId;
+  const originalParent=parentId?document.getElementById(parentId):document.body;
+  const nextId=el.dataset.originalNextSibling;
+  const nextSibling=nextId?document.getElementById(nextId):null;
+  if(originalParent&&el.parentElement!==originalParent)originalParent.insertBefore(el,nextSibling?.parentElement===originalParent?nextSibling:null);
+  delete el.dataset.originalParentId;delete el.dataset.originalNextSibling;
  }
 }
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>close(b.dataset.close));
